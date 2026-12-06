@@ -1,19 +1,37 @@
 ## Title
-CSRF Password Change - Unprotected Account Settings
-<!-- Write a short, clear title describing the vulnerability and where it was found. Example: Stored XSS in User Profile -->
+
+Cross-Site Request Forgery (CSRF) Allowing Unauthorized Account Password Change on Pulse Platform.
+
+## Affected URL
+
+https://security.pwnedbox.site/index.php?action=settings
 
 ## Description
-**Affected URL:** https://security.pwnedbox.site/
-<!-- Explain what the vulnerability is, where it exists, and why it is a security issue. Include the affected URL or endpoint. -->
+
+A Cross-Site Request Forgery (CSRF) vulnerability was identified in the password change functionality of the Pulse application's account settings endpoint. State-changing password update requests rely on session authentication without anti-CSRF tokens or strict `SameSite` cookie protections, allowing a malicious site or link to trigger password changes on behalf of an authenticated victim.
+
+When a victim (`john` / `john@gmail.com`) visits an attacker-controlled CSRF trigger (`https://csrf.krazeplanet.com//api/get.php?id=ea08dbae293d6d397049324ee`) while authenticated, the password update executes and redirects to `?action=settings&updated=1`.
 
 ## Steps to Reproduce
-<!-- Provide clear, numbered steps so another person can reproduce the issue. Include required requests, parameters, and actions. -->
 
-## POC (Proof of Concept)
-<!-- Add screenshots, HTTP requests/responses, payloads, or videos that demonstrate the vulnerability. -->
+1. Authenticate as the victim user (`john` / `john@gmail.com`) on `https://security.pwnedbox.site/`.
+2. Prepare a CSRF proof-of-concept page or trigger link (`https://csrf.krazeplanet.com//api/get.php?id=ea08dbae293d6d397049324ee`) targeting the password change workflow.
+3. Have the authenticated victim visit or load the CSRF trigger.
+4. Observe that the victim's account password is updated without re-entering their current password or validating a CSRF token, resulting in `updated=1` on the settings page.
+
+## POC
+
+<img width="1331" height="569" alt="image" src="https://github.com/user-attachments/assets/f2fe9c6a-3c17-46c2-a7ad-1f95938ef14a" />
+
 
 ## Impact
-<!-- Explain what an attacker could achieve, who could be affected, and the realistic security consequences. -->
+
+1. Unauthorized modification of a victim's account password leading to account takeover and lockout of the legitimate user.
+2. Execution of sensitive state-changing actions cross-origin without explicit user intent.
+3. Potential chaining with other account settings changes if similar endpoints lack CSRF protection.
 
 ## Remediation
-<!-- Suggest specific steps to fix the vulnerability. Include secure coding practices or configuration changes where appropriate. -->
+
+1. Implement per-session or per-request cryptographic anti-CSRF tokens validated server-side on all state-changing requests, including password updates.
+2. Require the user's current password when changing an account password and configure session cookies with `HttpOnly`, `Secure`, and appropriate `SameSite` (`Lax` or `Strict`) attributes.
+3. Verify `Origin` and `Referer` headers where applicable as defense-in-depth alongside anti-CSRF tokens.
